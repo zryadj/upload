@@ -101,8 +101,8 @@ fi
 # 远程模式示例（管道执行时 $BASH_SOURCE 不可用，自动切换为远程下载）:
 #   curl -fsSL https://raw.githubusercontent.com/你的用户名/仓库名/main/install.sh | sudo bash
 # 默认仓库地址可修改下方 UP_REPO，或用环境变量覆盖:
-#   export UP_REPO=https://raw.githubusercontent.com/你的用户名/仓库名/main
-UP_REPO="${UP_REPO:-https://raw.githubusercontent.com/你的用户名/仓库名/main}"
+#   export UP_REPO=https://raw.githubusercontent.com/zryadj/upload/main
+UP_REPO="${UP_REPO:-https://raw.githubusercontent.com/zryadj/upload/main}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd)"
 REMOTE_MODE=0
