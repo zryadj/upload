@@ -22,20 +22,13 @@
 
 **方式一：GitHub 一键安装（无需 clone）**
 
-把项目推到 GitHub 后，把 `install.sh` 顶部的默认仓库地址改成你自己的：
-
-```bash
-UP_REPO="${UP_REPO:-https://raw.githubusercontent.com/你的用户名/仓库名/main}"
-```
-
-然后任意 Linux 机器上执行：
+任意 Linux 机器上直接执行：
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/zryadj/upload/main/install.sh | sudo bash
-
 ```
 
-脚本会自动从 GitHub 下载 `upserver.py`、`web/` 前端、`upfile` 面板等全部文件并完成安装。不想改脚本的话，用环境变量覆盖仓库地址即可：
+脚本会自动从 GitHub 下载 `upserver.py`、`web/` 前端、`upfile` 面板等全部文件并完成安装。如果是你自己的 fork，可用环境变量覆盖仓库地址：
 
 ```bash
 export UP_REPO=https://raw.githubusercontent.com/你的用户名/仓库名/main
