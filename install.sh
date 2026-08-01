@@ -18,6 +18,7 @@ TOKEN=""
 TITLE="Upload"
 SUBTITLE="点击/拖拽 文件到这里，即刻完成上传"
 WITH_SYSTEMD=1
+DOMAIN=""
 
 usage() {
   cat <<'EOF'
@@ -31,13 +32,15 @@ UpServer 一键安装脚本
   --token <token>    上传口令（默认自动生成随机口令）
   --title <text>     页面标题
   --subtitle <text>  页面副标题
+  --domain <域名>    安装完成后自动配置 HTTPS（签发证书 + Nginx 反代）
   --no-systemd       不注册 systemd 服务，仅安装文件（需手动启动）
   -h, --help         显示帮助
 
 示例:
   sudo bash install.sh
   sudo bash install.sh --port 9090 --dir /srv/photos --token mysecret
-  sudo bash install.sh --name pics --port 8081 --dir /srv/pics --title "图片分享"
+  sudo bash install.sh --domain up.example.com
+  sudo bash install.sh --name pics --port 8081 --dir /srv/pics --domain pics.example.com
 EOF
 }
 
@@ -49,6 +52,7 @@ while [[ $# -gt 0 ]]; do
     --token) TOKEN="$2"; shift 2 ;;
     --title) TITLE="$2"; shift 2 ;;
     --subtitle) SUBTITLE="$2"; shift 2 ;;
+    --domain) DOMAIN="$2"; shift 2 ;;
     --no-systemd) WITH_SYSTEMD=0; shift ;;
     -h|--help) usage; exit 0 ;;
     *) echo "错误: 未知参数 $1"; usage; exit 1 ;;
@@ -117,7 +121,7 @@ if [[ ! -f "$SCRIPT_DIR/upserver.py" || ! -d "$SCRIPT_DIR/web" ]]; then
     echo "[错误] 未找到 curl 或 wget，无法下载程序文件" >&2
     exit 1
   fi
-  for f in upserver.py web/index.html web/style.css web/app.js upfile uninstall.sh; do
+  for f in upserver.py web/index.html web/style.css web/app.js upfile uninstall.sh setup-https.sh; do
     mkdir -p "$SRC_DIR/$(dirname "$f")"
     if [[ "$DL" == "curl" ]]; then
       curl -fsSL "$UP_REPO/$f" -o "$SRC_DIR/$f" \
@@ -159,6 +163,10 @@ fi
 if [[ -f "$SRC_DIR/uninstall.sh" ]]; then
   cp -f "$SRC_DIR/uninstall.sh" "$INSTALL_DIR/uninstall.sh"
   chmod 755 "$INSTALL_DIR/uninstall.sh"
+fi
+if [[ -f "$SRC_DIR/setup-https.sh" ]]; then
+  cp -f "$SRC_DIR/setup-https.sh" "$INSTALL_DIR/setup-https.sh"
+  chmod 755 "$INSTALL_DIR/setup-https.sh"
 fi
 
 # ---------- 创建系统用户 ----------
@@ -258,6 +266,12 @@ EOF
     echo ""
     echo "  卸载: sudo upfile uninstall ${NAME}  或  sudo bash uninstall.sh --name ${NAME}"
     echo "=========================================================="
+    # 可选：一键配置 HTTPS
+    if [[ -n "$DOMAIN" ]]; then
+      echo ""
+      echo "==> 检测到 --domain 参数，开始配置 HTTPS（nginx + Let's Encrypt 证书）..."
+      bash "$INSTALL_DIR/setup-https.sh" --name "$NAME" --domain "$DOMAIN"
+    fi
   else
     echo "[错误] 服务启动失败，请查看日志: journalctl -u ${SERVICE_NAME} -n 50" >&2
     exit 1

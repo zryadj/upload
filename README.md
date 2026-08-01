@@ -15,6 +15,7 @@
 | 📦 流式解析 | 大文件上传不占内存（单文件上限默认 2GB，可配置），原子写入防半截文件 |
 | 🔻 大小限制 | Content-Length 预检 + 流式熔断，超限返回 413 |
 | 🔒 下载安全 | 强制 `application/octet-stream` 附件 + `nosniff`，恶意文件无法在浏览器执行 |
+| 🔐 HTTPS 一键配置 | 输入域名自动签发 Let's Encrypt 证书 + Nginx 反代，HTTP 强制跳转 HTTPS |
 | 🌙 深色模式 | 跟随系统自动切换明暗主题 |
 | 🗂️ 多实例 | 一条命令再跑一次即可为不同目录部署多个独立网站（不同端口） |
 
@@ -83,6 +84,7 @@ upfile password mynewpass [name]       # 直接指定新口令
 upfile port [name]                     # 修改端口（交互输入）
 upfile port 9090 [name]                # 直接指定新端口
 upfile uninstall [name]                # 卸载实例（输入实例名确认）
+upfile https [name]                    # 一键配置 HTTPS（交互输入域名）
 ```
 
 ## ⚙️ 安装参数
@@ -96,7 +98,15 @@ sudo bash install.sh --help
   --token <token>    上传口令（默认自动生成随机口令）
   --title <text>     页面标题
   --subtitle <text>  页面副标题
+  --domain <域名>    安装完成后自动配置 HTTPS（签发证书 + Nginx 反代）
   --no-systemd       不注册 systemd 服务，仅安装文件（手动运行）
+```
+
+示例：
+
+```bash
+# 安装 + 一键 HTTPS（需域名已解析到本机）
+sudo bash install.sh --domain up.example.com
 ```
 
 示例：
@@ -141,6 +151,26 @@ sudo bash install.sh --name docs --port 8082 --dir /srv/docs --title "文档库"
 ```
 
 修改配置后重启生效：`sudo systemctl restart upserver-default`
+
+## 🔐 HTTPS 一键配置
+
+内置脚本可自动完成「安装 nginx/certbot → 签发 Let's Encrypt 证书 → 生成反代配置（HTTP 强制跳转 HTTPS）→ 验证」。
+
+**前置条件**：域名已解析到本机公网 IP，且 80/443 端口可被外网访问。
+
+```bash
+# 方式一：安装时直接配置
+sudo bash install.sh --domain up.example.com
+
+# 方式二：已安装的实例随时补配/更新（交互输入域名）
+sudo upfile https                # 面板选实例后按 h，或：
+upfile https default
+
+# 方式三：独立脚本
+sudo bash setup-https.sh --name default --domain up.example.com --email you@example.com
+```
+
+脚本自动处理：实例端口读取（反代到对应实例）、`client_max_body_size` 与上传限制匹配、证书自动续期（certbot 内置 timer）、多实例独立域名。
 
 ## 🛡️ 安全说明
 

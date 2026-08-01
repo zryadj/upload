@@ -14,6 +14,7 @@
 #    upfile password <tok> [name]  直接指定新口令
 #    upfile port <port> [name]     修改端口（交互/直接指定）
 #    upfile uninstall [name]       卸载实例（需确认）
+#    upfile https [name]           一键配置 HTTPS 证书与域名（交互输入域名）
 #
 #  面板与大部分操作需要 root（sudo upfile）
 # ============================================================
@@ -21,6 +22,7 @@ set -euo pipefail
 
 UP_INSTALL_DIR="${UP_INSTALL_DIR:-/opt/upserver}"
 UP_UNINSTALL="$UP_INSTALL_DIR/uninstall.sh"
+UP_HTTPS="$UP_INSTALL_DIR/setup-https.sh"
 
 # ---------- 颜色（检测 tty，非终端自动禁用） ----------
 if [[ -t 1 ]]; then
@@ -245,6 +247,19 @@ cmd_uninstall() {
   echo -e "${C_GREEN}✔ 实例 $name 已卸载${C_NC}"
 }
 
+cmd_https() { # cmd_https [name]
+  need_root
+  local name; name="$(resolve_name "${1:-}")"
+  if [[ ! -f "$UP_INSTALL_DIR/config-$name.json" ]]; then
+    echo -e "${C_RED}实例不存在: $name${C_NC}"; return 1
+  fi
+  if [[ ! -x "$UP_HTTPS" ]]; then
+    echo -e "${C_RED}未找到配置脚本 $UP_HTTPS（请重新运行 install.sh 安装）${C_NC}" >&2
+    return 1
+  fi
+  bash "$UP_HTTPS" --name "$name"
+}
+
 # ---------- 交互面板 ----------
 
 pause() {
@@ -262,7 +277,7 @@ instance_panel() { # instance_panel <name>
     echo -e "    ${C_BOLD}s${C_NC} 启动   ${C_BOLD}t${C_NC} 停止   ${C_BOLD}r${C_NC} 重启"
     echo -e "    ${C_BOLD}l${C_NC} 最近日志  ${C_BOLD}L${C_NC} 实时日志"
     echo -e "    ${C_BOLD}p${C_NC} 修改口令  ${C_BOLD}P${C_NC} 修改端口"
-    echo -e "    ${C_BOLD}u${C_NC} 卸载实例  ${C_BOLD}b${C_NC} 返回    ${C_BOLD}q${C_NC} 退出"
+    echo -e "    ${C_BOLD}h${C_NC} 配置HTTPS  ${C_BOLD}u${C_NC} 卸载实例  ${C_BOLD}b${C_NC} 返回  ${C_BOLD}q${C_NC} 退出"
     echo
     read -r -p "  请选择: " choice || exit 0
     case "$choice" in
@@ -273,6 +288,7 @@ instance_panel() { # instance_panel <name>
       L) cmd_log_follow "$name" ;;
       p) cmd_password "$name" ;;
       P) cmd_port "" "$name" ;;
+      h|H) cmd_https "$name" ;;
       u|U) cmd_uninstall "$name"; return 0 ;;
       b|B) return 0 ;;
       q|Q|exit) exit 0 ;;
@@ -352,6 +368,7 @@ case "$cmd" in
   password)    cmd_password "${2:-}" "${3:-}" ;;
   port)        cmd_port "${2:-}" "${3:-}" ;;
   uninstall)   cmd_uninstall "${2:-}" ;;
+  https)       cmd_https "${2:-}" ;;
   help|--help|-h)
     sed -n '1,24p' "$0" | sed 's/^# \{0,1\}//' | grep -v '^$' | grep -v '^#' || true
     ;;
