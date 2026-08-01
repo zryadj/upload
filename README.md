@@ -85,7 +85,8 @@ upfile status [name]                   # 查看运行状态
 upfile start|stop|restart [name]       # 启动/停止/重启
 upfile log [name]                      # 最近 50 行日志
 upfile follow [name]                   # 实时日志（Ctrl+C 退出）
-upfile password [name]                 # 修改上传口令（交互输入）
+upfile password [name]                 # 修改访问口令（交互：留空回车自动生成 / 输入自定义）
+upfile password mynewpass [name]       # 直接指定新口令
 upfile port [name]                     # 修改端口（交互输入）
 upfile port 9090 [name]                # 直接指定新端口
 upfile uninstall [name]                # 卸载实例（输入实例名确认）

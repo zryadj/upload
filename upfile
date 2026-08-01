@@ -10,7 +10,8 @@
 #    upfile status [name]          查看运行状态
 #    upfile start|stop|restart [name]  启动/停止/重启
 #    upfile log [name]             查看最近日志
-#    upfile password [name]        修改上传口令（交互）
+#    upfile password [name]        修改访问口令（交互：留空自动生成 / 输入自定义）
+#    upfile password <tok> [name]  直接指定新口令
 #    upfile port <port> [name]     修改端口（交互/直接指定）
 #    upfile uninstall [name]       卸载实例（需确认）
 #
@@ -167,17 +168,23 @@ cmd_log_follow() {
   journalctl -u "upserver-$name" -f --no-pager || true
 }
 
-cmd_password() {
+cmd_password() { # cmd_password [name] [newtoken]
   need_root
   local name; name="$(resolve_name "${1:-}")"
   local cfg="$UP_INSTALL_DIR/config-$name.json"
   if [[ ! -f "$cfg" ]]; then
     echo -e "${C_RED}实例不存在: $name${C_NC}"; return 1
   fi
-  echo -e "${C_BOLD}修改实例 $name 的上传口令${C_NC}"
-  local newtok
-  read -r -s -p "  新口令（留空 = 取消）: " newtok; echo
-  [[ -z "$newtok" ]] && { echo -e "${C_YELLOW}已取消${C_NC}"; return 0; }
+  local newtok="${2:-}"
+  if [[ -z "$newtok" ]]; then
+    echo -e "${C_BOLD}修改实例 $name 的访问口令${C_NC}"
+    echo -e "  ${C_DIM}留空回车 = 自动生成随机口令；输入任意字符 = 自定义口令${C_NC}"
+    read -r -s -p "  新口令: " newtok; echo
+    if [[ -z "$newtok" ]]; then
+      newtok="$("$PY" -c 'import secrets; print(secrets.token_urlsafe(18))')"
+      echo -e "  ${C_DIM}已自动生成随机口令${C_NC}"
+    fi
+  fi
   "$PY" - "$cfg" "$newtok" <<'PY'
 import json, sys
 p, t = sys.argv[1], sys.argv[2]
@@ -188,6 +195,7 @@ PY
   systemctl restart "upserver-$name"
   echo -e "${C_GREEN}✔ 口令已更新并重启服务${C_NC}"
   echo -e "  新口令: ${C_YELLOW}$newtok${C_NC}"
+  echo -e "  ${C_DIM}请保存好新口令，浏览器端旧口令将失效（重新输入新口令即可解锁）${C_NC}"
 }
 
 cmd_port() {
@@ -341,7 +349,7 @@ case "$cmd" in
   start|stop|restart) svc_op "$cmd" "$(resolve_name "${2:-}")" ;;
   log)         cmd_log "${2:-}" ;;
   follow)      cmd_log_follow "${2:-}" ;;
-  password)    cmd_password "${2:-}" ;;
+  password)    cmd_password "${2:-}" "${3:-}" ;;
   port)        cmd_port "${2:-}" "${3:-}" ;;
   uninstall)   cmd_uninstall "${2:-}" ;;
   help|--help|-h)
