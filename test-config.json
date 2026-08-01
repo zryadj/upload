@@ -1,0 +1,13 @@
+{
+  "host": "127.0.0.1",
+  "port": 18081,
+  "upload_dir": "./test-uploads",
+  "token": "testtoken123",
+  "max_file_size_mb": 1,
+  "allow_delete": true,
+  "public_list": false,
+  "unique_name": true,
+  "allowed_extensions": [],
+  "title": "Upload",
+  "subtitle": "端到端测试实例"
+}

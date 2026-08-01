@@ -1,0 +1,22 @@
+# UpServer systemd 服务模板（install.sh 会自动生成同名服务）
+# 手动安装参考：将本文件复制到 /etc/systemd/system/upserver-default.service
+[Unit]
+Description=UpServer default - Simple file upload server
+After=network.target
+
+[Service]
+Type=simple
+User=upserver
+Group=upserver
+WorkingDirectory=/opt/upserver
+ExecStart=/usr/bin/python3 /opt/upserver/upserver.py --config /opt/upserver/config-default.json
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/opt/upserver /srv/up
+
+[Install]
+WantedBy=multi-user.target

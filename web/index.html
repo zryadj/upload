@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="description" content="轻量私有的文件上传与分享站：口令解锁、文件销毁时间、大文件支持">
+<title>{{TITLE}}</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%236366f1'/%3E%3Cstop offset='1' stop-color='%23a855f7'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='24' height='24' rx='6' fill='url(%23g)'/%3E%3Cpath d='M12 5v9m0-9l-3.5 3.5M12 5l3.5 3.5M7 16.5h10' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/style.css">
+<script>
+  // 站点名全局变量（供 app.js 动态标题使用；服务端已替换 {{TITLE}}）
+  window.UP_SITE_TITLE = document.title;
+</script>
+</head>
+<body>
+  <div class="bg" aria-hidden="true">
+    <div class="orb orb-a"></div>
+    <div class="orb orb-b"></div>
+    <div class="orb orb-c"></div>
+    <div class="grain"></div>
+  </div>
+
+  <!-- ======== 顶部导航 ======== -->
+  <nav class="topbar">
+    <div class="brand">
+      <span class="brand-logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 19V5"/><path d="M5 12l7-7 7 7"/>
+        </svg>
+      </span>
+      <span class="brand-name" id="navTitle">{{TITLE}}</span>
+    </div>
+    <div class="nav-tabs" id="navTabs">
+      <button class="tab active" data-view="upload" id="tabUpload">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="M6 10l6-6 6 6"/><path d="M4 20h16"/></svg>
+        上传
+      </button>
+      <button class="tab" data-view="files" id="tabFiles">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+        文件库
+        <span class="tab-count hidden" id="fileCount">0</span>
+      </button>
+    </div>
+    <div class="nav-right" id="navRight">
+      <button id="lockBtn" class="lock-btn" type="button" aria-label="解锁或锁定">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="10" width="16" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>
+        </svg>
+        <span id="lockBtnText">解锁</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ======== 口令行（游客模式/解锁入口） ======== -->
+  <section class="lockbar hidden" id="lockBar">
+    <svg class="lockbar-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="4" y="10" width="16" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>
+    </svg>
+    <span class="lockbar-text" id="lockBarText">输入口令后可上传与下载文件</span>
+    <input type="password" id="tokenInput" placeholder="上传 / 下载口令" autocomplete="off">
+    <button id="unlockBtn" class="btn-primary" type="button">解锁</button>
+  </section>
+
+  <!-- ======== 锁屏 ======== -->
+  <div class="lock-screen hidden" id="lockScreen">
+    <div class="lock-card">
+      <div class="lock-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="10" width="16" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><path d="M12 14v2.5"/>
+        </svg>
+      </div>
+      <h2>需要口令</h2>
+      <p class="lock-sub" id="lockSub">输入口令以解锁上传与下载</p>
+      <input type="password" id="lockTokenInput" placeholder="口令" autocomplete="off">
+      <button id="lockUnlockBtn" class="btn-primary btn-block" type="button">解锁</button>
+      <p class="lock-err hidden" id="lockErr">口令错误，请重试</p>
+    </div>
+  </div>
+
+  <!-- ======== 主内容 ======== -->
+  <main class="shell" id="app">
+
+    <!-- 上传视图 -->
+    <section id="view-upload">
+      <header class="hero">
+        <h1 id="appTitle">{{TITLE}}</h1>
+        <p class="sub" id="appSubtitle">{{SUBTITLE}}</p>
+      </header>
+
+      <div class="card">
+        <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="点击或拖拽文件到此处上传">
+          <input type="file" id="fileInput" multiple hidden>
+          <div class="dz-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 16V4"/><path d="M6 10l6-6 6 6"/><path d="M4 20h16"/>
+            </svg>
+          </div>
+          <p class="dz-main"><span class="link">点击选择</span>，或将文件拖拽到此处</p>
+          <p class="dz-hint" id="dzHint">支持批量上传</p>
+        </div>
+
+        <!-- 销毁时间 -->
+        <div class="ttl-row" id="ttlRow">
+          <span class="ttl-label">销毁时间</span>
+          <div class="ttl-options" id="ttlOptions">
+            <label class="ttl-chip active"><input type="radio" name="expires" value="0" checked><span>永久</span></label>
+            <label class="ttl-chip"><input type="radio" name="expires" value="60"><span>1 分钟</span></label>
+            <label class="ttl-chip"><input type="radio" name="expires" value="600"><span>10 分钟</span></label>
+            <label class="ttl-chip"><input type="radio" name="expires" value="1800"><span>半小时</span></label>
+            <label class="ttl-chip"><input type="radio" name="expires" value="86400"><span>1 天</span></label>
+            <label class="ttl-chip"><input type="radio" name="expires" value="604800"><span>1 周</span></label>
+            <label class="ttl-chip"><input type="radio" name="expires" value="31536000"><span>1 年</span></label>
+          </div>
+        </div>
+
+        <div id="progressWrap" class="progress-wrap hidden">
+          <div class="progress-head">
+            <span id="progressLabel">正在上传…</span>
+            <span id="progressPct">0%</span>
+          </div>
+          <div class="progress-track"><div id="progressBar" class="progress-bar"></div></div>
+          <div class="progress-actions">
+            <button id="cancelUpload" class="btn-ghost btn-sm hidden" type="button">取消上传</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 文件库视图 -->
+    <section id="view-files" class="hidden">
+      <div class="card files-card">
+        <div class="files-head">
+          <h2>文件库 <span id="fileCount2" class="count-badge"></span></h2>
+          <div class="files-tools">
+            <div class="search-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+              <input type="text" id="searchInput" placeholder="搜索文件…">
+            </div>
+            <button id="refreshBtn" class="icon-btn" title="刷新列表" aria-label="刷新列表">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <ul id="fileList" class="file-list"></ul>
+        <div id="emptyState" class="empty">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+          </svg>
+          <p>还没有文件，去「上传」把第一个拖进来吧</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
