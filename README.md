@@ -31,7 +31,8 @@ UP_REPO="${UP_REPO:-https://raw.githubusercontent.com/你的用户名/仓库名/
 然后任意 Linux 机器上执行：
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/你的用户名/仓库名/main/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/zryadj/upload/main/install.sh | sudo bash
+
 ```
 
 脚本会自动从 GitHub 下载 `upserver.py`、`web/` 前端、`upfile` 面板等全部文件并完成安装。不想改脚本的话，用环境变量覆盖仓库地址即可：
